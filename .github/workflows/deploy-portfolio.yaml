@@ -7,54 +7,56 @@ on:
     paths:
       - 'portfolio/**'
       - '.github/workflows/deploy-portfolio.yml'
-
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ./portfolio
 
     steps:
-      - name: Checkout repository
+      - name: Checkout portfolio folder only
         uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: portfolio/package-lock.json
+          sparse-checkout: portfolio
+          sparse-checkout-cone-mode: true
+
+      - name: Setup Bun
+        uses: actions/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Cache Bun & SvelteKit build
+        uses: actions/cache@v4
+        with:
+          path: |
+              ~/.bun/install/cache
+              portfolio/.svelte-kit
+              portfolio/node_modules/.vite
+          key: ${{ runner.os }}-bun-${{ hashFiles('portfolio/bun.lock', 'portfolio/src/**') }}
+          restore-keys: |
+              ${{ runner.os }}-bun-${{ hashFiles('portfolio/bun.lock') }}-
+              ${{ runner.os }}-bun-
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Build static site
-        run: npm run build
+        run: bun run build
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Deploy to adnan-faize.github.io
+        uses: peaceiris/actions-gh-pages@v4
         with:
-          path: portfolio/build
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          deploy_key: ${{ secrets.PAGES_DEPLOY_KEY }}
+          external_repository: adnan-faize/adnan-faize.github.io
+          publish_branch: master
+          publish_dir: ./portfolio/build
