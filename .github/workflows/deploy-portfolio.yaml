@@ -31,7 +31,7 @@ jobs:
           sparse-checkout-cone-mode: true
 
       - name: Setup Bun
-        uses: actions/setup-bun@v2
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
 
