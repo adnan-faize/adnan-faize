@@ -26,4 +26,4 @@
   </tr>
 </table>
 
-// TODO : redo the text and other things
+<!-- TODO : redo the text and other things-->
